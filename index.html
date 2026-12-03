@@ -211,10 +211,6 @@
                     </div>
                 </div>
 
-                <!-- Manual Fallback / Quick Test Bar -->
-                <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row gap-3 items-center justify-between">
-                    <button type="button" onclick="simulateTestScan()" class="text-xs text-brand-400 hover:text-brand-300 font-medium flex items-center gap-1.5 transition-colors">
-                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                 <!-- Manual Fallback Bar -->
                 <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row gap-3 items-center justify-end">
                     <form onsubmit="handleManualEntry(event)" class="flex w-full sm:w-auto gap-2">
@@ -663,7 +659,12 @@ STU-2026-004, Dimas Pratama, Information Systems - B</textarea>
             <!-- Web App URL Input -->
             <div class="mb-5">
                 <label class="block text-xs font-semibold text-slate-300 mb-1.5">Google Apps Script Web App URL</label>
-                <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500">
+                <div class="flex gap-2">
+                    <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500">
+                    <button type="button" onclick="testGoogleSheetConnection()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 text-xs font-semibold whitespace-nowrap transition-all">
+                        Test Sync
+                    </button>
+                </div>
             </div>
 
             <!-- Step-by-Step Guide & Copyable Script -->
@@ -676,31 +677,53 @@ STU-2026-004, Dimas Pratama, Information Systems - B</textarea>
                     </button>
                 </div>
                 <pre id="apps-script-code" class="text-[11px] font-mono text-slate-300 overflow-x-auto p-3 bg-slate-900 rounded-xl border border-slate-800/80 leading-relaxed">function doPost(e) {
+  return handleRequest(e);
+}
+
+function doGet(e) {
+  return handleRequest(e);
+}
+
+function handleRequest(e) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  var data = JSON.parse(e.postData.contents);
-  
-  // Add header row if sheet is empty
+  var data = {};
+
+  if (e && e.parameter && Object.keys(e.parameter).length > 0) {
+    data = e.parameter;
+  } else if (e && e.postData && e.postData.contents) {
+    try {
+      data = JSON.parse(e.postData.contents);
+    } catch (err) {
+      data = {};
+    }
+  } else {
+    return ContentService.createTextOutput("Apps Script aktif!")
+      .setMimeType(ContentService.MimeType.TEXT);
+  }
+
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(["Timestamp", "Student ID", "Student Name", "Class", "Course", "Status"]);
   }
-  
+
   sheet.appendRow([
-    data.timestamp,
-    data.studentId,
-    data.studentName,
-    data.studentClass,
-    data.course,
-    data.status
+    data.timestamp || new Date().toLocaleString(),
+    data.studentId || "-",
+    data.studentName || "-",
+    data.studentClass || "-",
+    data.course || "-",
+    data.status || "Present"
   ]);
-  
-  return ContentService.createTextOutput(JSON.stringify({"result": "success"}))
+  SpreadsheetApp.flush();
+
+  return ContentService.createTextOutput(JSON.stringify({ "result": "success" }))
     .setMimeType(ContentService.MimeType.JSON);
 }</pre>
                 <ol class="text-[11px] text-slate-400 space-y-1 mt-3 list-decimal list-inside">
                     <li>Open your Google Sheet &rarr; click <strong class="text-slate-300">Extensions &rarr; Apps Script</strong>.</li>
-                    <li>Paste the code above and click <strong class="text-slate-300">Deploy &rarr; New deployment</strong>.</li>
-                    <li>Select type <strong class="text-slate-300">Web app</strong>, set <em>Who has access</em> to <strong class="text-slate-300">Anyone</strong>, and click Deploy.</li>
-                    <li>Paste the generated Web App URL above and click Save.</li>
+                    <li>Replace all code with the script above and click <strong class="text-slate-300">Save</strong> (Ctrl+S).</li>
+                    <li>Click <strong class="text-slate-300">Deploy &rarr; New deployment</strong> (or <em>Manage deployments &rarr; Edit &rarr; New version</em>).</li>
+                    <li>Set <em>Execute as</em>: <strong class="text-slate-300">Me</strong>, and <em>Who has access</em>: <strong class="text-amber-300">Anyone</strong> (NOT "Anyone with Google Account").</li>
+                    <li>Copy the <code class="text-emerald-400">/exec</code> URL, paste it above, and click <strong>Test Sync</strong> to verify a test row appears!</li>
                 </ol>
             </div>
 
@@ -1596,6 +1619,52 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
             input.value = '';
         }
 
+        // Helper to reliably send data to Google Apps Script Web App
+        async function sendPayloadToGoogleSheet(payloadObj) {
+            const queryParams = new URLSearchParams(payloadObj).toString();
+            const separator = googleSheetUrl.includes('?') ? '&' : '?';
+            const getUrl = `${googleSheetUrl}${separator}${queryParams}`;
+
+            // Use GET with URL query params (bypasses Google Apps Script POST redirect body-stripping issues)
+            await fetch(getUrl, {
+                method: 'GET',
+                mode: 'no-cors',
+                cache: 'no-cache'
+            });
+        }
+
+        // Test Google Sheet Connection from Setup Modal
+        async function testGoogleSheetConnection() {
+            const urlInput = document.getElementById('gas-url-input').value.trim();
+            if (!urlInput) {
+                showToast("Paste your Google Apps Script /exec URL first.", "error");
+                return;
+            }
+            if (!urlInput.includes('script.google.com/macros/s/') || !urlInput.endsWith('/exec')) {
+                showToast("URL must start with https://script.google.com/macros/s/... and end with /exec", "error");
+                return;
+            }
+
+            googleSheetUrl = urlInput;
+            localStorage.setItem('eduscan_gas_url', urlInput);
+            updateConnectionBadge();
+
+            try {
+                await sendPayloadToGoogleSheet({
+                    timestamp: new Date().toLocaleString('en-US'),
+                    studentId: "TEST-001",
+                    studentName: "Test Connection Student",
+                    studentClass: "System Check",
+                    course: "Google Sheet Sync Test",
+                    status: "Present"
+                });
+                showToast("Test row sent! Check your Google Sheet now.", "success");
+            } catch (err) {
+                console.error("Test sync error:", err);
+                showToast("Failed to reach Google Apps Script URL.", "error");
+            }
+        }
+
         // Parse QR Payload & Send to Google Sheets
         async function processAttendanceData(rawPayload) {
             let studentId = rawPayload;
@@ -1647,11 +1716,13 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
 
             if (googleSheetUrl) {
                 try {
-                    await fetch(googleSheetUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(record)
+                    await sendPayloadToGoogleSheet({
+                        timestamp: record.timestamp,
+                        studentId: record.studentId,
+                        studentName: record.studentName,
+                        studentClass: record.studentClass,
+                        course: record.course,
+                        status: record.status
                     });
                     record.synced = true;
                     updateLatestScanCard(record, 'synced');
