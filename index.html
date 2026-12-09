@@ -104,20 +104,56 @@
                     <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                     <span id="sheet-status-text">Demo Mode (Local)</span>
                 </div>
-                <button id="btn-sheet-setup" onclick="openSettingsModal()" class="hidden p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-all border border-slate-700 flex items-center gap-2 text-sm font-medium">
+                <div id="active-user-badge" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-brand-500/10 text-brand-300 border border-brand-500/20">
+                    <i data-lucide="user-check" class="w-3.5 h-3.5 text-brand-400"></i>
+                    <span id="active-user-name">-</span>
+                </div>
+                <button id="btn-sheet-setup" onclick="openGoogleSheetModal()" class="hidden p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-all border border-slate-700 flex items-center gap-2 text-sm font-medium">
                     <i data-lucide="sheet" class="w-4 h-4 text-emerald-400"></i>
                     <span class="hidden md:inline">Google Sheet Setup</span>
                 </button>
-                <button id="btn-admin-auth" onclick="handleAdminAuthClick()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-2 transition-all">
-                    <i data-lucide="lock" id="admin-auth-icon" class="w-4 h-4 text-brand-400"></i>
-                    <span id="admin-auth-text">Admin Login</span>
+                <button id="btn-admin-settings" onclick="openAdminSettingsModal()" class="hidden p-2.5 rounded-xl bg-brand-600/20 hover:bg-brand-600/30 text-brand-300 hover:text-white transition-all border border-brand-500/30 flex items-center gap-2 text-sm font-medium">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-brand-400"></i>
+                    <span class="hidden md:inline">Admin Settings</span>
+                </button>
+                <button id="btn-admin-auth" onclick="handleLogoutClick()" class="hidden px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold flex items-center gap-2 transition-all">
+                    <i data-lucide="log-out" id="admin-auth-icon" class="w-4 h-4 text-rose-400"></i>
+                    <span id="admin-auth-text">Logout</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Main Content Area -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- Full-Screen Gatekeeper Login Overlay (Blocks Unauthorized Users/Teachers) -->
+    <section id="app-lock-screen" class="flex-1 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+            <div class="flex flex-col items-center text-center mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-400 mb-3">
+                    <i data-lucide="lock" class="w-7 h-7"></i>
+                </div>
+                <h2 class="text-xl font-bold text-white">Akses Terbatas</h2>
+                <p class="text-xs text-slate-400 mt-1">Aplikasi ini hanya dapat digunakan oleh Admin atau Guru yang telah mendapatkan izin akses.</p>
+            </div>
+
+            <form onsubmit="submitAppLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
+                    <input type="text" id="login-username-input" required placeholder="Masukkan username Anda" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+                    <input type="password" id="login-password-input" required placeholder="Masukkan password Anda" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-brand-500">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold transition-all shadow-lg shadow-brand-600/25 flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Masuk ke Aplikasi</span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Main Content Area (Hidden until authorized user or admin logs in) -->
+    <main id="main-app-container" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         
         <!-- Navigation Tabs (Mobile & Desktop Friendly) -->
         <div class="flex flex-wrap p-1.5 bg-slate-900 rounded-2xl border border-slate-800 max-w-2xl mx-auto mb-8 shadow-inner gap-1">
@@ -125,21 +161,18 @@
                 <i data-lucide="camera" class="w-4 h-4"></i>
                 <span>Scan QR</span>
             </button>
-            <button onclick="switchTab('generator')" id="tab-generator" class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all text-slate-400 hover:text-white">
+            <button onclick="switchTab('generator')" id="tab-generator" class="hidden flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all text-slate-400 hover:text-white">
                 <i data-lucide="id-card" class="w-4 h-4"></i>
                 <span>Student Pass</span>
-                <i data-lucide="lock" class="w-3 h-3 text-slate-500 admin-lock-badge"></i>
             </button>
-            <button onclick="switchTab('logs')" id="tab-logs" class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all text-slate-400 hover:text-white relative">
+            <button onclick="switchTab('logs')" id="tab-logs" class="hidden flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all text-slate-400 hover:text-white relative">
                 <i data-lucide="clipboard-list" class="w-4 h-4"></i>
                 <span>Logs</span>
                 <span id="log-count-badge" class="px-1.5 py-0.2 text-[10px] rounded-full bg-slate-800 text-slate-300">0</span>
-                <i data-lucide="lock" class="w-3 h-3 text-slate-500 admin-lock-badge"></i>
             </button>
-            <button onclick="switchTab('reports')" id="tab-reports" class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all text-slate-400 hover:text-white">
+            <button onclick="switchTab('reports')" id="tab-reports" class="hidden flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all text-slate-400 hover:text-white">
                 <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
                 <span>Laporan</span>
-                <i data-lucide="lock" class="w-3 h-3 text-slate-500 admin-lock-badge"></i>
             </button>
         </div>
 
@@ -241,6 +274,7 @@
                             <select id="session-status" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-white focus:outline-none focus:border-brand-500">
                                 <option value="Present">Present (On Time)</option>
                                 <option value="Late">Late Arrival</option>
+                                <option value="Check-Out">Check-Out</option>
                             </select>
                         </div>
                     </div>
@@ -553,13 +587,14 @@ STU-2026-004, Dimas Pratama, Information Systems - B</textarea>
                                 <th class="py-3.5 px-4 font-semibold">Kelas</th>
                                 <th class="py-3.5 px-4 font-semibold text-center">Jumlah Hadir</th>
                                 <th class="py-3.5 px-4 font-semibold text-center">Terlambat</th>
+                                <th class="py-3.5 px-4 font-semibold text-center">Check-Out / Pulang</th>
                                 <th class="py-3.5 px-4 font-semibold">Terakhir Hadir</th>
                                 <th class="py-3.5 px-4 font-semibold text-right">Keterangan</th>
                             </tr>
                         </thead>
                         <tbody id="report-table-body" class="divide-y divide-slate-800/60 text-xs">
                             <tr>
-                                <td colspan="7" class="py-10 text-center text-slate-500">Pilih rentang tanggal dan klik "Tampilkan Laporan".</td>
+                                <td colspan="8" class="py-10 text-center text-slate-500">Pilih rentang tanggal dan klik "Tampilkan Laporan".</td>
                             </tr>
                         </tbody>
                     </table>
@@ -571,43 +606,6 @@ STU-2026-004, Dimas Pratama, Information Systems - B</textarea>
 
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-    <!-- Admin Login Modal -->
-    <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
-            <div class="flex items-center justify-between mb-5">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-400">
-                        <i data-lucide="shield-check" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-bold text-white">Login Administrator</h3>
-                        <p class="text-xs text-slate-400">Masuk untuk mengelola Student Pass, Logs &amp; Laporan</p>
-                    </div>
-                </div>
-                <button onclick="closeAdminLoginModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <form onsubmit="submitAdminLogin(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
-                    <input type="text" id="admin-username-input" required placeholder="Masukkan username admin" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-brand-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
-                    <input type="password" id="admin-password-input" required placeholder="Masukkan password admin" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-brand-500">
-                </div>
-                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800/80 text-[11px] text-slate-400">
-                    Masukkan username dan password administrator yang terdaftar untuk mengakses panel manajemen.
-                </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold transition-all shadow-lg shadow-brand-600/25">
-                    Masuk sebagai Admin
-                </button>
-            </form>
-        </div>
-    </div>
 
     <!-- Master Roster Modal (Untuk Membandingkan Siswa Hadir vs Tidak Hadir) -->
     <div id="master-roster-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -637,17 +635,17 @@ STU-2026-004, Dimas Pratama, Information Systems - B</textarea>
         </div>
     </div>
 
-    <!-- Google Sheet Setup Modal -->
-    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- Google Sheet Setup Modal (Dedicated & Consistent) -->
+    <div id="googlesheet-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
                         <i data-lucide="sheet" class="w-5 h-5"></i>
                     </div>
-                    <h3 class="text-lg font-bold text-white">Google Sheets Integration</h3>
+                    <h3 class="text-lg font-bold text-white">Google Sheet Setup</h3>
                 </div>
-                <button onclick="closeSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">
+                <button onclick="closeGoogleSheetModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -727,9 +725,85 @@ function handleRequest(e) {
                 </ol>
             </div>
 
-            <!-- Admin Credentials Update Section -->
+            <div class="flex justify-end gap-3">
+                <button onclick="closeGoogleSheetModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancel</button>
+                <button onclick="saveGoogleSheetUrl()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg shadow-emerald-600/20">Save Google Sheet URL</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Settings Control Center Modal -->
+    <div id="admin-settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-400">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white">Admin Settings &amp; Control Panel</h3>
+                        <p class="text-xs text-slate-400">Pusat kendali modul aplikasi, Google Sheet, dan izin akses pengguna</p>
+                    </div>
+                </div>
+                <button onclick="closeAdminSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- 1. Quick Access Admin Modules -->
+            <div class="bg-slate-950 rounded-2xl border border-slate-800 p-4 mb-5">
+                <span class="text-xs font-semibold text-brand-400 block mb-3">1. Navigasi Cepat Modul Admin</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <button type="button" onclick="navigateFromAdminSettings('googlesheet')" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 text-left transition-all flex flex-col gap-1.5">
+                        <i data-lucide="sheet" class="w-4 h-4 text-emerald-400"></i>
+                        <span class="text-xs font-semibold text-white">Google Sheet Setup</span>
+                        <span class="text-[10px] text-slate-400">Atur URL &amp; Script</span>
+                    </button>
+                    <button type="button" onclick="navigateFromAdminSettings('generator')" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-brand-500/40 text-left transition-all flex flex-col gap-1.5">
+                        <i data-lucide="id-card" class="w-4 h-4 text-brand-400"></i>
+                        <span class="text-xs font-semibold text-white">Student Pass</span>
+                        <span class="text-[10px] text-slate-400">Buat &amp; Cetak QR</span>
+                    </button>
+                    <button type="button" onclick="navigateFromAdminSettings('logs')" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 text-left transition-all flex flex-col gap-1.5">
+                        <i data-lucide="clipboard-list" class="w-4 h-4 text-amber-400"></i>
+                        <span class="text-xs font-semibold text-white">Logs Absensi</span>
+                        <span class="text-[10px] text-slate-400">Riwayat Scan Live</span>
+                    </button>
+                    <button type="button" onclick="navigateFromAdminSettings('reports')" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-sky-500/40 text-left transition-all flex flex-col gap-1.5">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-400"></i>
+                        <span class="text-xs font-semibold text-white">Laporan</span>
+                        <span class="text-[10px] text-slate-400">Rekap &amp; Cetak PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Authorized Teachers / Users Management Section -->
+            <div class="bg-slate-950 rounded-2xl border border-slate-800 p-4 mb-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-amber-400">2. Kelola Izin User / Guru</span>
+                    <span class="text-[11px] text-slate-400" id="authorized-users-count">0 User Terdaftar</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-3">Tambahkan atau hapus akun guru/petugas yang diizinkan membuka aplikasi scanner absensi ini.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+                    <input type="text" id="new-teacher-name" placeholder="Nama Guru / Petugas" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500">
+                    <input type="text" id="new-teacher-user" placeholder="Username" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500">
+                    <div class="flex gap-1.5">
+                        <input type="text" id="new-teacher-pass" placeholder="Password" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500">
+                        <button type="button" onclick="addAuthorizedUser()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold whitespace-nowrap transition-all">
+                            + Tambah
+                        </button>
+                    </div>
+                </div>
+
+                <div class="max-h-40 overflow-y-auto rounded-xl border border-slate-800/80 divide-y divide-slate-800/60" id="authorized-users-list">
+                    <!-- Dynamic list of authorized teachers -->
+                </div>
+            </div>
+
+            <!-- 3. Admin Credentials Update Section -->
             <div class="bg-slate-950 rounded-2xl border border-slate-800 p-4 mb-6">
-                <span class="text-xs font-semibold text-brand-400 block mb-2">2. Ubah Akun Login Admin (Opsional)</span>
+                <span class="text-xs font-semibold text-slate-300 block mb-2">3. Ubah Akun Login Admin (Opsional)</span>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[11px] text-slate-400 mb-1">Username Admin Baru</label>
@@ -743,8 +817,8 @@ function handleRequest(e) {
             </div>
 
             <div class="flex justify-end gap-3">
-                <button onclick="closeSettingsModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancel</button>
-                <button onclick="saveGoogleSheetUrl()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg shadow-emerald-600/20">Save Configuration</button>
+                <button onclick="closeAdminSettingsModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Tutup</button>
+                <button onclick="saveAdminAccountSettings()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-xs font-semibold text-white shadow-lg shadow-brand-600/20">Simpan Pengaturan Admin</button>
             </div>
         </div>
     </div>
@@ -764,8 +838,7 @@ function handleRequest(e) {
         let attendanceLogs = JSON.parse(localStorage.getItem('eduscan_logs') || '[]');
         let googleSheetUrl = localStorage.getItem('eduscan_gas_url') || '';
 
-        // Admin Authentication State
-        let isAdminLoggedIn = sessionStorage.getItem('eduscan_admin_logged_in') === 'true';
+        // Authentication & Access Control State
         const defaultAdminCreds = { username: "Elmoon83", password: "b4d3rulmun1r" };
         let storedAdminCreds = JSON.parse(localStorage.getItem('eduscan_admin_creds') || 'null');
         if (!storedAdminCreds || (storedAdminCreds.username === 'admin' && storedAdminCreds.password === 'admin123')) {
@@ -773,7 +846,8 @@ function handleRequest(e) {
             localStorage.setItem('eduscan_admin_creds', JSON.stringify(storedAdminCreds));
         }
         let adminCreds = storedAdminCreds;
-        let pendingAdminTab = null;
+        let authorizedUsers = JSON.parse(localStorage.getItem('eduscan_authorized_users') || '[]');
+        let currentSession = JSON.parse(sessionStorage.getItem('eduscan_session') || 'null');
 
         // Default Master Roster (used to detect Absent students across date ranges)
         const defaultRoster = [
@@ -792,7 +866,7 @@ function handleRequest(e) {
             updateClock();
             setInterval(updateClock, 1000);
             updateConnectionBadge();
-            updateAdminUI();
+            updateAuthUI();
             renderLogsTable();
             generateStudentQR();
             initReportDefaults();
@@ -809,72 +883,154 @@ function handleRequest(e) {
             }
         }
 
-        // ================= ADMIN AUTHENTICATION LOGIC =================
-        function handleAdminAuthClick() {
-            if (isAdminLoggedIn) {
-                isAdminLoggedIn = false;
-                sessionStorage.removeItem('eduscan_admin_logged_in');
-                updateAdminUI();
-                switchTab('scanner');
-                showToast("Anda telah logout dari mode Admin.", "info");
-            } else {
-                pendingAdminTab = null;
-                openAdminLoginModal();
-            }
-        }
-
-        function openAdminLoginModal() {
-            document.getElementById('admin-username-input').value = '';
-            document.getElementById('admin-password-input').value = '';
-            document.getElementById('admin-login-modal').classList.remove('hidden');
-            setTimeout(() => document.getElementById('admin-username-input').focus(), 100);
-        }
-
-        function closeAdminLoginModal() {
-            document.getElementById('admin-login-modal').classList.add('hidden');
-        }
-
-        function submitAdminLogin(e) {
+        // ================= ROLE-BASED ACCESS & LOGIN LOGIC =================
+        function submitAppLogin(e) {
             e.preventDefault();
-            const user = document.getElementById('admin-username-input').value.trim();
-            const pass = document.getElementById('admin-password-input').value;
+            const user = document.getElementById('login-username-input').value.trim();
+            const pass = document.getElementById('login-password-input').value;
 
+            // 1. Check Admin Credentials
             if (user === adminCreds.username && pass === adminCreds.password) {
-                isAdminLoggedIn = true;
-                sessionStorage.setItem('eduscan_admin_logged_in', 'true');
-                closeAdminLoginModal();
-                updateAdminUI();
-                showToast(`Selamat datang, ${adminCreds.username}! Akses penuh dibuka.`, "success");
-                if (pendingAdminTab) {
-                    const target = pendingAdminTab;
-                    pendingAdminTab = null;
-                    switchTab(target);
-                }
-            } else {
-                showToast("Username atau password Admin salah!", "error");
+                currentSession = { role: 'admin', name: 'Administrator', username: adminCreds.username };
+                sessionStorage.setItem('eduscan_session', JSON.stringify(currentSession));
+                document.getElementById('login-username-input').value = '';
+                document.getElementById('login-password-input').value = '';
+                updateAuthUI();
+                showToast(`Selamat datang, Admin (${adminCreds.username})!`, "success");
+                return;
             }
+
+            // 2. Check Authorized Teacher / User Credentials
+            const matchedTeacher = authorizedUsers.find(u => u.username === user && u.password === pass);
+            if (matchedTeacher) {
+                currentSession = { role: 'teacher', name: matchedTeacher.name, username: matchedTeacher.username };
+                sessionStorage.setItem('eduscan_session', JSON.stringify(currentSession));
+                document.getElementById('login-username-input').value = '';
+                document.getElementById('login-password-input').value = '';
+                updateAuthUI();
+                showToast(`Login berhasil! Selamat bertugas, ${matchedTeacher.name}.`, "success");
+                return;
+            }
+
+            showToast("Akses ditolak! Username atau password tidak terdaftar.", "error");
         }
 
-        function updateAdminUI() {
-            const authBtn = document.getElementById('btn-admin-auth');
-            const authText = document.getElementById('admin-auth-text');
-            const sheetBtn = document.getElementById('btn-sheet-setup');
-            const lockBadges = document.querySelectorAll('.admin-lock-badge');
+        async function handleLogoutClick() {
+            if (isScanning) {
+                await stopScanner();
+            }
+            currentSession = null;
+            sessionStorage.removeItem('eduscan_session');
+            updateAuthUI();
+            showToast("Anda telah keluar dari aplikasi.", "info");
+        }
 
-            if (isAdminLoggedIn) {
-                authText.textContent = "Logout Admin";
-                authBtn.classList.remove('bg-slate-800', 'text-slate-200', 'border-slate-700');
-                authBtn.classList.add('bg-emerald-600/20', 'text-emerald-300', 'border-emerald-500/30');
-                sheetBtn.classList.remove('hidden');
-                lockBadges.forEach(b => b.classList.add('hidden'));
-            } else {
-                authText.textContent = "Admin Login";
-                authBtn.classList.add('bg-slate-800', 'text-slate-200', 'border-slate-700');
-                authBtn.classList.remove('bg-emerald-600/20', 'text-emerald-300', 'border-emerald-500/30');
+        function updateAuthUI() {
+            const lockScreen = document.getElementById('app-lock-screen');
+            const mainContainer = document.getElementById('main-app-container');
+            const logoutBtn = document.getElementById('btn-admin-auth');
+            const sheetBtn = document.getElementById('btn-sheet-setup');
+            const adminSettingsBtn = document.getElementById('btn-admin-settings');
+            const userBadge = document.getElementById('active-user-badge');
+            const userNameEl = document.getElementById('active-user-name');
+
+            const tabGenerator = document.getElementById('tab-generator');
+            const tabLogs = document.getElementById('tab-logs');
+            const tabReports = document.getElementById('tab-reports');
+
+            if (!currentSession) {
+                // Not logged in -> lock entire application
+                lockScreen.classList.remove('hidden');
+                mainContainer.classList.add('hidden');
+                logoutBtn.classList.add('hidden');
                 sheetBtn.classList.add('hidden');
-                lockBadges.forEach(b => b.classList.remove('hidden'));
+                adminSettingsBtn.classList.add('hidden');
+                userBadge.classList.add('hidden');
+                setTimeout(() => document.getElementById('login-username-input')?.focus(), 100);
+            } else {
+                // Authorized session
+                lockScreen.classList.add('hidden');
+                mainContainer.classList.remove('hidden');
+                logoutBtn.classList.remove('hidden');
+                userBadge.classList.remove('hidden');
+
+                if (currentSession.role === 'admin') {
+                    userNameEl.textContent = `Admin: ${currentSession.username}`;
+                    sheetBtn.classList.remove('hidden');
+                    adminSettingsBtn.classList.remove('hidden');
+                    tabGenerator.classList.remove('hidden');
+                    tabLogs.classList.remove('hidden');
+                    tabReports.classList.remove('hidden');
+                } else {
+                    userNameEl.textContent = `Guru: ${currentSession.name}`;
+                    sheetBtn.classList.add('hidden');
+                    adminSettingsBtn.classList.add('hidden');
+                    tabGenerator.classList.add('hidden');
+                    tabLogs.classList.add('hidden');
+                    tabReports.classList.add('hidden');
+                    switchTab('scanner');
+                }
             }
             lucide.createIcons();
+        }
+
+        function renderAuthorizedUsersList() {
+            const listEl = document.getElementById('authorized-users-list');
+            const countEl = document.getElementById('authorized-users-count');
+            countEl.textContent = `${authorizedUsers.length} User Terdaftar`;
+
+            if (authorizedUsers.length === 0) {
+                listEl.innerHTML = `<div class="p-3 text-center text-[11px] text-slate-500">Belum ada user/guru yang ditambahkan.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = authorizedUsers.map((u, idx) => `
+                <div class="flex items-center justify-between px-3 py-2 bg-slate-900/60 text-xs">
+                    <div class="min-w-0 pr-2">
+                        <p class="font-semibold text-white truncate">${u.name}</p>
+                        <p class="text-[11px] font-mono text-slate-400">User: <span class="text-amber-300">${u.username}</span> &bull; Pass: <span class="text-slate-300">${u.password}</span></p>
+                    </div>
+                    <button type="button" onclick="removeAuthorizedUser(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-semibold transition-all">
+                        Hapus
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function addAuthorizedUser() {
+            const nameInput = document.getElementById('new-teacher-name');
+            const userInput = document.getElementById('new-teacher-user');
+            const passInput = document.getElementById('new-teacher-pass');
+
+            const name = nameInput.value.trim();
+            const username = userInput.value.trim();
+            const password = passInput.value.trim();
+
+            if (!name || !username || !password) {
+                showToast("Isi Nama Guru, Username, dan Password terlebih dahulu.", "error");
+                return;
+            }
+            if (username === adminCreds.username || authorizedUsers.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                showToast("Username sudah digunakan! Pilih username lain.", "error");
+                return;
+            }
+
+            authorizedUsers.push({ name, username, password });
+            localStorage.setItem('eduscan_authorized_users', JSON.stringify(authorizedUsers));
+
+            nameInput.value = '';
+            userInput.value = '';
+            passInput.value = '';
+            renderAuthorizedUsersList();
+            showToast(`Izin akses ditambahkan untuk ${name} (${username}).`, "success");
+        }
+
+        function removeAuthorizedUser(index) {
+            const removed = authorizedUsers[index];
+            authorizedUsers.splice(index, 1);
+            localStorage.setItem('eduscan_authorized_users', JSON.stringify(authorizedUsers));
+            renderAuthorizedUsersList();
+            showToast(`Akses untuk ${removed.name} telah dicabut.`, "info");
         }
 
         // ================= MASTER ROSTER & ATTENDANCE REPORT =================
@@ -1009,20 +1165,20 @@ function handleRequest(e) {
             });
 
             let allStudents = Array.from(combinedStudentsMap.values());
-            if (classFilter !== 'ALL') {
-                allStudents = allStudents.filter(s => s.class === classFilter);
-            }
-
-            // Compute attendance count per student in range
+            // Compute attendance count per student in range (separate Check-Out from Check-In/Present)
             const reportRows = allStudents.map(stu => {
                 const stuLogs = filteredLogs.filter(l => l.studentId === stu.id);
-                const presentCount = stuLogs.length;
-                const lateCount = stuLogs.filter(l => l.status === 'Late').length;
-                const lastSeen = stuLogs.length > 0 ? stuLogs[0].timestamp : '-';
+                const checkInLogs = stuLogs.filter(l => l.status !== 'Check-Out');
+                const checkOutLogs = stuLogs.filter(l => l.status === 'Check-Out');
+                const presentCount = checkInLogs.length;
+                const lateCount = checkInLogs.filter(l => l.status === 'Late').length;
+                const checkOutCount = checkOutLogs.length;
+                const lastSeen = checkInLogs.length > 0 ? checkInLogs[0].timestamp : '-';
                 return {
                     ...stu,
                     presentCount,
                     lateCount,
+                    checkOutCount,
                     lastSeen,
                     isPresent: presentCount > 0
                 };
@@ -1052,7 +1208,7 @@ function handleRequest(e) {
             const tbody = document.getElementById('report-table-body');
 
             if (displayedRows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-500">Tidak ada data siswa yang sesuai dengan filter pada periode ini.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-500">Tidak ada data siswa yang sesuai dengan filter pada periode ini.</td></tr>`;
                 return;
             }
 
@@ -1063,6 +1219,7 @@ function handleRequest(e) {
                     <td class="py-3 px-4 text-slate-300 whitespace-nowrap">${row.class}</td>
                     <td class="py-3 px-4 text-center font-bold ${row.isPresent ? 'text-emerald-400' : 'text-slate-500'}">${row.presentCount}x</td>
                     <td class="py-3 px-4 text-center text-amber-400">${row.lateCount}x</td>
+                    <td class="py-3 px-4 text-center font-semibold ${row.checkOutCount > 0 ? 'text-sky-400' : 'text-slate-500'}">${row.checkOutCount}x</td>
                     <td class="py-3 px-4 text-slate-400 font-mono whitespace-nowrap">${row.lastSeen}</td>
                     <td class="py-3 px-4 text-right whitespace-nowrap">
                         ${row.isPresent
@@ -1080,9 +1237,9 @@ function handleRequest(e) {
             }
             const startDate = document.getElementById('report-start-date').value;
             const endDate = document.getElementById('report-end-date').value;
-            const headers = ["Student ID", "Nama Siswa", "Kelas", "Jumlah Hadir", "Terlambat", "Terakhir Hadir", "Status Periode"];
+            const headers = ["Student ID", "Nama Siswa", "Kelas", "Jumlah Hadir", "Terlambat", "Check-Out / Pulang", "Terakhir Hadir", "Status Periode"];
             const rows = lastComputedReport.map(r => [
-                `"${r.id}"`, `"${r.name}"`, `"${r.class}"`, r.presentCount, r.lateCount, `"${r.lastSeen}"`, r.isPresent ? "Hadir" : "Tidak Hadir"
+                `"${r.id}"`, `"${r.name}"`, `"${r.class}"`, r.presentCount, r.lateCount, r.checkOutCount, `"${r.lastSeen}"`, r.isPresent ? "Hadir" : "Tidak Hadir"
             ]);
             const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
             const link = document.createElement("a");
@@ -1114,6 +1271,7 @@ function handleRequest(e) {
                     <td>${r.class}</td>
                     <td style="text-align:center">${r.presentCount}x</td>
                     <td style="text-align:center">${r.lateCount}x</td>
+                    <td style="text-align:center">${r.checkOutCount}x</td>
                     <td>${r.lastSeen}</td>
                     <td style="font-weight:bold;color:${r.isPresent ? '#059669' : '#e11d48'}">${r.isPresent ? 'HADIR' : 'TIDAK HADIR'}</td>
                 </tr>
@@ -1157,6 +1315,7 @@ function handleRequest(e) {
                                     <th>Kelas</th>
                                     <th>Hadir</th>
                                     <th>Terlambat</th>
+                                    <th>Check-Out / Pulang</th>
                                     <th>Terakhir Hadir</th>
                                     <th>Keterangan</th>
                                 </tr>
@@ -1441,11 +1600,10 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
 
         // Tab Navigation (Protected for Admin Tabs)
         function switchTab(tabName) {
+            if (!currentSession) return;
             const adminOnlyTabs = ['generator', 'logs', 'reports'];
-            if (adminOnlyTabs.includes(tabName) && !isAdminLoggedIn) {
-                pendingAdminTab = tabName;
-                openAdminLoginModal();
-                showToast("Silakan login sebagai Admin untuk membuka menu ini.", "info");
+            if (adminOnlyTabs.includes(tabName) && currentSession.role !== 'admin') {
+                showToast("Menu ini hanya dapat diakses oleh Administrator.", "error");
                 return;
             }
 
@@ -1754,20 +1912,29 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
 
             const badge = document.getElementById('res-badge');
             badge.textContent = record.status;
-            badge.className = record.status === 'Present'
-                ? 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                : 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20';
+            if (record.status === 'Present') {
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+            } else if (record.status === 'Late') {
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20';
+            } else {
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20';
+            }
 
             const syncEl = document.getElementById('res-sync-status');
             if (syncState === 'syncing') {
-                syncEl.innerHTML = `<span class="text-brand-400 animate-pulse">Sending to Sheet...</span>`;
+                syncEl.className = 'flex items-center gap-1 text-amber-400';
+                syncEl.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Syncing...</span>`;
             } else if (syncState === 'synced') {
-                syncEl.innerHTML = `<span class="text-emerald-400 font-medium">✓ Sent to Google Sheet</span>`;
+                syncEl.className = 'flex items-center gap-1 text-emerald-400';
+                syncEl.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>Sent to Sheet</span>`;
             } else if (syncState === 'error') {
-                syncEl.innerHTML = `<span class="text-rose-400 font-medium">⚠ Sync Failed (Saved Locally)</span>`;
+                syncEl.className = 'flex items-center gap-1 text-rose-400';
+                syncEl.innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>Sync Failed</span>`;
             } else {
-                syncEl.innerHTML = `<span class="text-amber-400">Saved Locally (Demo)</span>`;
+                syncEl.className = 'flex items-center gap-1 text-slate-400';
+                syncEl.innerHTML = `<i data-lucide="hard-drive" class="w-3.5 h-3.5"></i><span>Saved Locally</span>`;
             }
+            lucide.createIcons();
         }
 
         // Single Student QR Code Generator
@@ -1815,14 +1982,19 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
                 return;
             }
 
-            tbody.innerHTML = attendanceLogs.map(log => `
+            tbody.innerHTML = attendanceLogs.map(log => {
+                let statusBadgeClass = 'bg-sky-500/10 text-sky-400';
+                if (log.status === 'Present') statusBadgeClass = 'bg-emerald-500/10 text-emerald-400';
+                else if (log.status === 'Late') statusBadgeClass = 'bg-amber-500/10 text-amber-400';
+
+                return `
                 <tr class="hover:bg-slate-800/40 transition-colors">
                     <td class="py-3 px-4 text-slate-400 font-mono whitespace-nowrap">${log.timestamp}</td>
                     <td class="py-3 px-4 font-mono font-medium text-brand-400 whitespace-nowrap">${log.studentId}</td>
                     <td class="py-3 px-4 font-medium text-white whitespace-nowrap">${log.studentName}</td>
                     <td class="py-3 px-4 text-slate-300 whitespace-nowrap">${log.course}</td>
                     <td class="py-3 px-4 whitespace-nowrap">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${log.status === 'Present' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'}">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${statusBadgeClass}">
                             ${log.status}
                         </span>
                     </td>
@@ -1832,16 +2004,11 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
                             : '<span class="text-slate-500">Local Only</span>'}
                     </td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
         }
 
-        function clearLogs() {
-            attendanceLogs = [];
-            localStorage.removeItem('eduscan_logs');
-            renderLogsTable();
-            showToast("Local attendance logs cleared.", "info");
-        }
-
+        // Export Logs to CSV
         function exportCSV() {
             if (attendanceLogs.length === 0) {
                 showToast("No records to export.", "error");
@@ -1855,32 +2022,71 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
             const encodedUri = encodeURI(csvContent);
             const link = document.createElement("a");
             link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `Attendance_${new Date().toISOString().slice(0,10)}.csv`);
+            link.setAttribute("download", `attendance_logs_${new Date().toISOString().slice(0, 10)}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
         }
 
-        // Settings Modal & Google Sheets Configuration
-        function openSettingsModal() {
-            if (!isAdminLoggedIn) {
-                openAdminLoginModal();
-                return;
-            }
-            document.getElementById('setting-admin-user').value = adminCreds.username;
-            document.getElementById('setting-admin-pass').value = '';
-            document.getElementById('settings-modal').classList.remove('hidden');
+        function clearLogs() {
+            if (attendanceLogs.length === 0) return;
+            attendanceLogs = [];
+            localStorage.removeItem('eduscan_logs');
+            renderLogsTable();
+            showToast("Local attendance logs cleared.", "info");
         }
 
-        function closeSettingsModal() {
-            document.getElementById('settings-modal').classList.add('hidden');
+        // Google Sheet Setup Modal Functions
+        function openGoogleSheetModal() {
+            if (!currentSession || currentSession.role !== 'admin') {
+                showToast("Hanya Administrator yang dapat membuka Google Sheet Setup.", "error");
+                return;
+            }
+            document.getElementById('gas-url-input').value = googleSheetUrl;
+            document.getElementById('googlesheet-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeGoogleSheetModal() {
+            document.getElementById('googlesheet-modal').classList.add('hidden');
         }
 
         function saveGoogleSheetUrl() {
             const url = document.getElementById('gas-url-input').value.trim();
             googleSheetUrl = url;
             localStorage.setItem('eduscan_gas_url', url);
+            updateConnectionBadge();
+            closeGoogleSheetModal();
+            showToast(url ? "Google Sheet URL berhasil disimpan!" : "Mode Lokal diaktifkan (URL kosong).", "success");
+        }
 
+        // Admin Settings Control Panel Modal Functions
+        function openAdminSettingsModal() {
+            if (!currentSession || currentSession.role !== 'admin') {
+                showToast("Hanya Administrator yang dapat membuka Admin Settings.", "error");
+                return;
+            }
+            document.getElementById('setting-admin-user').value = adminCreds.username;
+            document.getElementById('setting-admin-pass').value = '';
+            renderAuthorizedUsersList();
+            document.getElementById('admin-settings-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeAdminSettingsModal() {
+            document.getElementById('admin-settings-modal').classList.add('hidden');
+        }
+
+        function navigateFromAdminSettings(target) {
+            closeAdminSettingsModal();
+            if (target === 'googlesheet') {
+                openGoogleSheetModal();
+            } else {
+                switchTab(target);
+            }
+        }
+
+        function saveAdminAccountSettings() {
             const newAdminUser = document.getElementById('setting-admin-user').value.trim();
             const newAdminPass = document.getElementById('setting-admin-pass').value;
             if (newAdminUser) {
@@ -1890,10 +2096,13 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
                 adminCreds.password = newAdminPass;
             }
             localStorage.setItem('eduscan_admin_creds', JSON.stringify(adminCreds));
-
-            updateConnectionBadge();
-            closeSettingsModal();
-            showToast(url ? "Konfigurasi Google Sheet & Admin tersimpan!" : "Pengaturan tersimpan (Mode Lokal).", "success");
+            if (currentSession && currentSession.role === 'admin') {
+                currentSession.username = adminCreds.username;
+                sessionStorage.setItem('eduscan_session', JSON.stringify(currentSession));
+                updateAuthUI();
+            }
+            closeAdminSettingsModal();
+            showToast("Pengaturan akun Admin berhasil disimpan!", "success");
         }
 
         function updateConnectionBadge() {
