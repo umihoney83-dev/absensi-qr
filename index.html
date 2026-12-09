@@ -112,6 +112,10 @@
                     <i data-lucide="sheet" class="w-4 h-4 text-emerald-400"></i>
                     <span class="hidden md:inline">Google Sheet Setup</span>
                 </button>
+                <button id="btn-sync-cloud" onclick="syncAllFromCloud(true)" class="hidden p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white transition-all border border-slate-700 flex items-center gap-2 text-sm font-medium" title="Sinkronkan Data dari Google Sheet">
+                    <i data-lucide="cloud-download" id="icon-sync-cloud" class="w-4 h-4 text-sky-400"></i>
+                    <span class="hidden md:inline">Sync Cloud</span>
+                </button>
                 <button id="btn-admin-settings" onclick="openAdminSettingsModal()" class="hidden p-2.5 rounded-xl bg-brand-600/20 hover:bg-brand-600/30 text-brand-300 hover:text-white transition-all border border-brand-500/30 flex items-center gap-2 text-sm font-medium">
                     <i data-lucide="shield-check" class="w-4 h-4 text-brand-400"></i>
                     <span class="hidden md:inline">Admin Settings</span>
@@ -133,6 +137,10 @@
                 </div>
                 <h2 class="text-xl font-bold text-white">Akses Terbatas</h2>
                 <p class="text-xs text-slate-400 mt-1">Aplikasi ini hanya dapat digunakan oleh Admin atau Guru yang telah mendapatkan izin akses.</p>
+                <div id="login-cloud-indicator" class="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] bg-slate-950 border border-slate-800 text-slate-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-500" id="login-cloud-dot"></span>
+                    <span id="login-cloud-text">Mode Lokal (Perangkat Ini)</span>
+                </div>
             </div>
 
             <form onsubmit="submitAppLogin(event)" class="space-y-4">
@@ -144,11 +152,28 @@
                     <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
                     <input type="password" id="login-password-input" required placeholder="Masukkan password Anda" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-brand-500">
                 </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold transition-all shadow-lg shadow-brand-600/25 flex items-center justify-center gap-2">
+                <button type="submit" id="btn-submit-login" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold transition-all shadow-lg shadow-brand-600/25 flex items-center justify-center gap-2">
                     <i data-lucide="log-in" class="w-4 h-4"></i>
                     <span>Masuk ke Aplikasi</span>
                 </button>
             </form>
+
+            <!-- Quick Cloud Link Connector for New Devices (HP / Laptop baru) -->
+            <div class="mt-5 pt-4 border-t border-slate-800/80">
+                <button type="button" onclick="toggleDeviceCloudInput()" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 flex items-center justify-center gap-1.5 transition-colors">
+                    <i data-lucide="cloud" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Hubungkan Perangkat Baru ke Google Sheet Pusat</span>
+                </button>
+                <div id="device-cloud-box" class="hidden mt-3 space-y-2">
+                    <p class="text-[11px] text-slate-400">Tempel URL Web App Google Apps Script (<code class="text-emerald-400">/exec</code>) agar data akun Guru, Siswa, dan Absensi langsung sinkron di perangkat ini:</p>
+                    <div class="flex gap-1.5">
+                        <input type="url" id="login-gas-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        <button type="button" onclick="connectDeviceToCloud()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap">
+                            Sinkronkan
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -462,6 +487,10 @@ STU-2026-004, Dimas Pratama, Information Systems - B</textarea>
                         <p class="text-xs text-slate-400">Real-time log of scanned students synced to Google Sheets</p>
                     </div>
                     <div class="flex items-center gap-2">
+                        <button onclick="syncAllFromCloud(true)" class="px-3.5 py-2 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 text-xs font-semibold text-sky-300 border border-sky-500/30 flex items-center gap-1.5 transition-all">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>Refresh Cloud</span>
+                        </button>
                         <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700 flex items-center gap-2 transition-all">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
                             <span>Export CSV</span>
@@ -668,7 +697,7 @@ STU-2026-004, Dimas Pratama, Information Systems - B</textarea>
             <!-- Step-by-Step Guide & Copyable Script -->
             <div class="bg-slate-950 rounded-2xl border border-slate-800 p-4 mb-6">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold text-emerald-400">1. Copy this Apps Script Code</span>
+                    <span class="text-xs font-semibold text-emerald-400">1. Copy this 2-Way Sync Apps Script Code</span>
                     <button onclick="copyAppsScript()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-white flex items-center gap-1.5 transition-all">
                         <i data-lucide="copy" class="w-3 h-3"></i>
                         <span>Copy Script</span>
@@ -682,8 +711,21 @@ function doGet(e) {
   return handleRequest(e);
 }
 
+function getOrCreateSheet(ss, name, headers) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    if (headers && headers.length > 0) {
+      sheet.appendRow(headers);
+    }
+  } else if (sheet.getLastRow() === 0 && headers && headers.length > 0) {
+    sheet.appendRow(headers);
+  }
+  return sheet;
+}
+
 function handleRequest(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
   var data = {};
 
   if (e && e.parameter && Object.keys(e.parameter).length > 0) {
@@ -694,34 +736,136 @@ function handleRequest(e) {
     } catch (err) {
       data = {};
     }
-  } else {
-    return ContentService.createTextOutput("Apps Script aktif!")
-      .setMimeType(ContentService.MimeType.TEXT);
   }
 
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["Timestamp", "Student ID", "Student Name", "Class", "Course", "Status"]);
+  var action = data.action || "logAttendance";
+
+  // 1. PULL ALL DATA (Sync HP & Laptop)
+  if (action === "pullAll") {
+    var absSheet = getOrCreateSheet(ss, "Absensi", ["ID", "ISO Date", "Timestamp", "Student ID", "Student Name", "Class", "Course", "Status"]);
+    var stuSheet = getOrCreateSheet(ss, "MasterSiswa", ["Student ID", "Name", "Class"]);
+    var usrSheet = getOrCreateSheet(ss, "Users", ["Role", "Name", "Username", "Password"]);
+
+    var absRows = absSheet.getDataRange().getValues();
+    var logs = [];
+    for (var i = 1; i < absRows.length; i++) {
+      if (absRows[i][3]) {
+        logs.push({
+          id: Number(absRows[i][0]) || i,
+          isoDate: String(absRows[i][1] || ""),
+          timestamp: String(absRows[i][2] || ""),
+          studentId: String(absRows[i][3] || ""),
+          studentName: String(absRows[i][4] || ""),
+          studentClass: String(absRows[i][5] || ""),
+          course: String(absRows[i][6] || ""),
+          status: String(absRows[i][7] || "Present"),
+          synced: true
+        });
+      }
+    }
+
+    var stuRows = stuSheet.getDataRange().getValues();
+    var roster = [];
+    for (var j = 1; j < stuRows.length; j++) {
+      if (stuRows[j][0]) {
+        roster.push({
+          id: String(stuRows[j][0]),
+          name: String(stuRows[j][1] || ""),
+          class: String(stuRows[j][2] || "General")
+        });
+      }
+    }
+
+    var usrRows = usrSheet.getDataRange().getValues();
+    var users = [];
+    var admin = null;
+    for (var k = 1; k < usrRows.length; k++) {
+      if (usrRows[k][2]) {
+        if (String(usrRows[k][0]) === "admin") {
+          admin = { username: String(usrRows[k][2]), password: String(usrRows[k][3]) };
+        } else {
+          users.push({
+            name: String(usrRows[k][1] || ""),
+            username: String(usrRows[k][2]),
+            password: String(usrRows[k][3] || "")
+          });
+        }
+      }
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      result: "success",
+      logs: logs.reverse(),
+      roster: roster,
+      users: users,
+      admin: admin
+    })).setMimeType(ContentService.MimeType.JSON);
   }
 
-  sheet.appendRow([
-    data.timestamp || new Date().toLocaleString(),
-    data.studentId || "-",
-    data.studentName || "-",
-    data.studentClass || "-",
-    data.course || "-",
-    data.status || "Present"
-  ]);
-  SpreadsheetApp.flush();
+  // 2. SAVE MASTER ROSTER (Siswa)
+  if (action === "saveRoster") {
+    var stuSheet = getOrCreateSheet(ss, "MasterSiswa", ["Student ID", "Name", "Class"]);
+    var list = JSON.parse(data.payload || "[]");
+    stuSheet.clearContents();
+    stuSheet.appendRow(["Student ID", "Name", "Class"]);
+    for (var s = 0; s < list.length; s++) {
+      stuSheet.appendRow([list[s].id, list[s].name, list[s].class]);
+    }
+    SpreadsheetApp.flush();
+    return ContentService.createTextOutput(JSON.stringify({ result: "success" })).setMimeType(ContentService.MimeType.JSON);
+  }
 
-  return ContentService.createTextOutput(JSON.stringify({ "result": "success" }))
+  // 3. SAVE USERS & ADMIN CREDENTIALS
+  if (action === "saveUsers") {
+    var usrSheet = getOrCreateSheet(ss, "Users", ["Role", "Name", "Username", "Password"]);
+    var payload = JSON.parse(data.payload || "{}");
+    usrSheet.clearContents();
+    usrSheet.appendRow(["Role", "Name", "Username", "Password"]);
+    if (payload.admin) {
+      usrSheet.appendRow(["admin", "Administrator", payload.admin.username, payload.admin.password]);
+    }
+    var tList = payload.users || [];
+    for (var u = 0; u < tList.length; u++) {
+      usrSheet.appendRow(["teacher", tList[u].name, tList[u].username, tList[u].password]);
+    }
+    SpreadsheetApp.flush();
+    return ContentService.createTextOutput(JSON.stringify({ result: "success" })).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 4. CLEAR LOGS
+  if (action === "clearLogs") {
+    var absSheet = getOrCreateSheet(ss, "Absensi", ["ID", "ISO Date", "Timestamp", "Student ID", "Student Name", "Class", "Course", "Status"]);
+    absSheet.clearContents();
+    absSheet.appendRow(["ID", "ISO Date", "Timestamp", "Student ID", "Student Name", "Class", "Course", "Status"]);
+    SpreadsheetApp.flush();
+    return ContentService.createTextOutput(JSON.stringify({ result: "success" })).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 5. DEFAULT: LOG ATTENDANCE SCAN
+  var sheet = getOrCreateSheet(ss, "Absensi", ["ID", "ISO Date", "Timestamp", "Student ID", "Student Name", "Class", "Course", "Status"]);
+  if (data.studentId) {
+    sheet.appendRow([
+      data.id || Date.now(),
+      data.isoDate || "",
+      data.timestamp || new Date().toLocaleString(),
+      data.studentId || "-",
+      data.studentName || "-",
+      data.studentClass || "-",
+      data.course || "-",
+      data.status || "Present"
+    ]);
+    SpreadsheetApp.flush();
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ result: "success" }))
     .setMimeType(ContentService.MimeType.JSON);
 }</pre>
                 <ol class="text-[11px] text-slate-400 space-y-1 mt-3 list-decimal list-inside">
                     <li>Open your Google Sheet &rarr; click <strong class="text-slate-300">Extensions &rarr; Apps Script</strong>.</li>
                     <li>Replace all code with the script above and click <strong class="text-slate-300">Save</strong> (Ctrl+S).</li>
-                    <li>Click <strong class="text-slate-300">Deploy &rarr; New deployment</strong> (or <em>Manage deployments &rarr; Edit &rarr; New version</em>).</li>
-                    <li>Set <em>Execute as</em>: <strong class="text-slate-300">Me</strong>, and <em>Who has access</em>: <strong class="text-amber-300">Anyone</strong> (NOT "Anyone with Google Account").</li>
-                    <li>Copy the <code class="text-emerald-400">/exec</code> URL, paste it above, and click <strong>Test Sync</strong> to verify a test row appears!</li>
+                    <li>Click <strong class="text-slate-300">Deploy &rarr; Manage deployments &rarr; Edit (pencil) &rarr; Version: New version &rarr; Deploy</strong>.</li>
+                    <li>Set <em>Execute as</em>: <strong class="text-slate-300">Me</strong>, and <em>Who has access</em>: <strong class="text-amber-300">Anyone</strong>.</li>
+                    <li>Copy the <code class="text-emerald-400">/exec</code> URL, paste it above, and click <strong>Save Google Sheet URL</strong> (data akan otomatis tersinkron ke tab <em>Absensi</em>, <em>MasterSiswa</em>, dan <em>Users</em>).</li>
                 </ol>
             </div>
 
@@ -829,6 +973,7 @@ function handleRequest(e) {
         lucide.createIcons();
 
         // Application State
+        const DEFAULT_EMBEDDED_GAS_URL = ""; // Opsional: Isi URL /exec Anda di sini sebelum upload ke GitHub agar otomatis terhubung di semua HP & Laptop
         let html5QrCode = null;
         let isScanning = false;
         let cameras = [];
@@ -836,7 +981,14 @@ function handleRequest(e) {
         let lastScannedCode = null;
         let lastScanTime = 0;
         let attendanceLogs = JSON.parse(localStorage.getItem('eduscan_logs') || '[]');
-        let googleSheetUrl = localStorage.getItem('eduscan_gas_url') || '';
+        let googleSheetUrl = localStorage.getItem('eduscan_gas_url') || DEFAULT_EMBEDDED_GAS_URL;
+
+        // Support linking devices automatically via URL query parameter (?sheet=https://script.google.com/...)
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('sheet')) {
+            googleSheetUrl = urlParams.get('sheet').trim();
+            localStorage.setItem('eduscan_gas_url', googleSheetUrl);
+        }
 
         // Authentication & Access Control State
         const defaultAdminCreds = { username: "Elmoon83", password: "b4d3rulmun1r" };
@@ -862,7 +1014,7 @@ function handleRequest(e) {
         let lastComputedReport = [];
 
         // Initialize on Load
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async () => {
             updateClock();
             setInterval(updateClock, 1000);
             updateConnectionBadge();
@@ -871,7 +1023,13 @@ function handleRequest(e) {
             generateStudentQR();
             initReportDefaults();
             document.getElementById('gas-url-input').value = googleSheetUrl;
+            document.getElementById('login-gas-url-input').value = googleSheetUrl;
             document.getElementById('setting-admin-user').value = adminCreds.username;
+
+            // Automatically pull latest Users, MasterSiswa, and Logs from Google Sheet on load
+            if (googleSheetUrl) {
+                await syncAllFromCloud(false);
+            }
         });
 
         // Live Clock
@@ -883,11 +1041,127 @@ function handleRequest(e) {
             }
         }
 
+        // ================= 2-WAY CLOUD SYNC ENGINE (GOOGLE SHEETS) =================
+        function toggleDeviceCloudInput() {
+            const box = document.getElementById('device-cloud-box');
+            box.classList.toggle('hidden');
+        }
+
+        async function connectDeviceToCloud() {
+            const url = document.getElementById('login-gas-url-input').value.trim();
+            if (!url || !url.includes('script.google.com/macros/s/') || !url.endsWith('/exec')) {
+                showToast("Masukkan URL Web App Google Apps Script (/exec) yang valid.", "error");
+                return;
+            }
+            googleSheetUrl = url;
+            localStorage.setItem('eduscan_gas_url', url);
+            document.getElementById('gas-url-input').value = url;
+            updateConnectionBadge();
+            await syncAllFromCloud(true);
+        }
+
+        async function syncAllFromCloud(showNotification = false) {
+            if (!googleSheetUrl) {
+                if (showNotification) showToast("URL Google Sheet belum diatur.", "error");
+                return false;
+            }
+
+            const syncIcon = document.getElementById('icon-sync-cloud');
+            if (syncIcon) syncIcon.classList.add('animate-spin');
+
+            try {
+                const separator = googleSheetUrl.includes('?') ? '&' : '?';
+                const fetchUrl = `${googleSheetUrl}${separator}action=pullAll&_t=${Date.now()}`;
+                const response = await fetch(fetchUrl, { method: 'GET', cache: 'no-cache' });
+                const data = await response.json();
+
+                if (data && data.result === 'success') {
+                    // 1. Sync Admin & Authorized Teachers
+                    if (data.admin && data.admin.username && data.admin.password) {
+                        adminCreds = data.admin;
+                        localStorage.setItem('eduscan_admin_creds', JSON.stringify(adminCreds));
+                    }
+                    if (Array.isArray(data.users)) {
+                        authorizedUsers = data.users;
+                        localStorage.setItem('eduscan_authorized_users', JSON.stringify(authorizedUsers));
+                        renderAuthorizedUsersList();
+                    }
+
+                    // 2. Sync Master Roster (Siswa)
+                    if (Array.isArray(data.roster) && data.roster.length > 0) {
+                        masterRoster = data.roster;
+                        localStorage.setItem('eduscan_master_roster', JSON.stringify(masterRoster));
+                        refreshMasterRosterUI();
+                        document.getElementById('bulk-student-input').value = masterRoster
+                            .map(s => `${s.id}, ${s.name}, ${s.class}`)
+                            .join('\n');
+                    }
+
+                    // 3. Sync Attendance Logs
+                    if (Array.isArray(data.logs)) {
+                        attendanceLogs = data.logs;
+                        localStorage.setItem('eduscan_logs', JSON.stringify(attendanceLogs));
+                        renderLogsTable();
+                        generateAttendanceReport();
+                    }
+
+                    if (showNotification) {
+                        showToast(`Sinkronisasi Cloud berhasil! (${attendanceLogs.length} log, ${masterRoster.length} siswa, ${authorizedUsers.length} user)`, "success");
+                    }
+                    return true;
+                }
+            } catch (err) {
+                console.warn("Cloud pull skipped or CORS fallback:", err);
+                if (showNotification) {
+                    showToast("Gagal menarik data dari Cloud. Pastikan Apps Script sudah di-deploy versi terbaru (Who has access: Anyone).", "error");
+                }
+            } finally {
+                if (syncIcon) syncIcon.classList.remove('animate-spin');
+            }
+            return false;
+        }
+
+        async function pushUsersToCloud() {
+            if (!googleSheetUrl) return;
+            try {
+                await sendPayloadToGoogleSheet({
+                    action: 'saveUsers',
+                    payload: JSON.stringify({ admin: adminCreds, users: authorizedUsers })
+                });
+            } catch (e) {
+                console.warn("Failed pushing users to cloud:", e);
+            }
+        }
+
+        async function pushRosterToCloud() {
+            if (!googleSheetUrl) return;
+            try {
+                await sendPayloadToGoogleSheet({
+                    action: 'saveRoster',
+                    payload: JSON.stringify(masterRoster)
+                });
+            } catch (e) {
+                console.warn("Failed pushing roster to cloud:", e);
+            }
+        }
+
         // ================= ROLE-BASED ACCESS & LOGIN LOGIC =================
-        function submitAppLogin(e) {
+        async function submitAppLogin(e) {
             e.preventDefault();
             const user = document.getElementById('login-username-input').value.trim();
             const pass = document.getElementById('login-password-input').value;
+            const btn = document.getElementById('btn-submit-login');
+
+            // Pull latest users from Google Sheet before validating login (so newly added teachers on Laptop can immediately login on HP)
+            if (googleSheetUrl) {
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Memeriksa Akses Cloud...</span>`;
+                lucide.createIcons();
+                await syncAllFromCloud(false);
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Masuk ke Aplikasi</span>`;
+                lucide.createIcons();
+            }
 
             // 1. Check Admin Credentials
             if (user === adminCreds.username && pass === adminCreds.password) {
@@ -930,6 +1204,7 @@ function handleRequest(e) {
             const mainContainer = document.getElementById('main-app-container');
             const logoutBtn = document.getElementById('btn-admin-auth');
             const sheetBtn = document.getElementById('btn-sheet-setup');
+            const syncCloudBtn = document.getElementById('btn-sync-cloud');
             const adminSettingsBtn = document.getElementById('btn-admin-settings');
             const userBadge = document.getElementById('active-user-badge');
             const userNameEl = document.getElementById('active-user-name');
@@ -944,6 +1219,7 @@ function handleRequest(e) {
                 mainContainer.classList.add('hidden');
                 logoutBtn.classList.add('hidden');
                 sheetBtn.classList.add('hidden');
+                syncCloudBtn.classList.add('hidden');
                 adminSettingsBtn.classList.add('hidden');
                 userBadge.classList.add('hidden');
                 setTimeout(() => document.getElementById('login-username-input')?.focus(), 100);
@@ -953,6 +1229,11 @@ function handleRequest(e) {
                 mainContainer.classList.remove('hidden');
                 logoutBtn.classList.remove('hidden');
                 userBadge.classList.remove('hidden');
+                if (googleSheetUrl) {
+                    syncCloudBtn.classList.remove('hidden');
+                } else {
+                    syncCloudBtn.classList.add('hidden');
+                }
 
                 if (currentSession.role === 'admin') {
                     userNameEl.textContent = `Admin: ${currentSession.username}`;
@@ -997,7 +1278,7 @@ function handleRequest(e) {
             `).join('');
         }
 
-        function addAuthorizedUser() {
+        async function addAuthorizedUser() {
             const nameInput = document.getElementById('new-teacher-name');
             const userInput = document.getElementById('new-teacher-user');
             const passInput = document.getElementById('new-teacher-pass');
@@ -1022,27 +1303,29 @@ function handleRequest(e) {
             userInput.value = '';
             passInput.value = '';
             renderAuthorizedUsersList();
-            showToast(`Izin akses ditambahkan untuk ${name} (${username}).`, "success");
+            await pushUsersToCloud();
+            showToast(`Izin akses ditambahkan & disinkronkan untuk ${name} (${username}).`, "success");
         }
 
-        function removeAuthorizedUser(index) {
+        async function removeAuthorizedUser(index) {
             const removed = authorizedUsers[index];
             authorizedUsers.splice(index, 1);
             localStorage.setItem('eduscan_authorized_users', JSON.stringify(authorizedUsers));
             renderAuthorizedUsersList();
+            await pushUsersToCloud();
             showToast(`Akses untuk ${removed.name} telah dicabut.`, "info");
         }
 
-        // ================= MASTER ROSTER & ATTENDANCE REPORT =================
+        // ================= MASTER ROSTER & ATTENDANCE REPORT LOGIC =================
         function initReportDefaults() {
             const today = new Date();
-            const sevenDaysAgo = new Date();
-            sevenDaysAgo.setDate(today.getDate() - 7);
-
-            document.getElementById('report-end-date').value = today.toISOString().slice(0, 10);
-            document.getElementById('report-start-date').value = sevenDaysAgo.toISOString().slice(0, 10);
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            const formatISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const startEl = document.getElementById('report-start-date');
+            const endEl = document.getElementById('report-end-date');
+            if (startEl && !startEl.value) startEl.value = formatISO(firstDay);
+            if (endEl && !endEl.value) endEl.value = formatISO(today);
             refreshMasterRosterUI();
-            generateAttendanceReport();
         }
 
         function parseStudentLines(rawText) {
@@ -1065,7 +1348,7 @@ function handleRequest(e) {
             return students;
         }
 
-        function saveBulkToMasterRoster() {
+        async function saveBulkToMasterRoster() {
             const rawText = document.getElementById('bulk-student-input').value.trim();
             const parsed = parseStudentLines(rawText);
             if (!parsed.length) {
@@ -1075,7 +1358,8 @@ function handleRequest(e) {
             masterRoster = parsed;
             localStorage.setItem('eduscan_master_roster', JSON.stringify(masterRoster));
             refreshMasterRosterUI();
-            showToast(`${masterRoster.length} siswa disimpan ke Data Master Laporan!`, "success");
+            await pushRosterToCloud();
+            showToast(`${masterRoster.length} siswa disimpan & disinkronkan ke Cloud!`, "success");
         }
 
         function openMasterRosterModal() {
@@ -1089,7 +1373,7 @@ function handleRequest(e) {
             document.getElementById('master-roster-modal').classList.add('hidden');
         }
 
-        function saveMasterRosterFromModal() {
+        async function saveMasterRosterFromModal() {
             const rawText = document.getElementById('master-roster-textarea').value.trim();
             const parsed = parseStudentLines(rawText);
             if (!parsed.length) {
@@ -1101,7 +1385,8 @@ function handleRequest(e) {
             refreshMasterRosterUI();
             closeMasterRosterModal();
             generateAttendanceReport();
-            showToast(`Data Master diperbarui (${masterRoster.length} siswa).`, "success");
+            await pushRosterToCloud();
+            showToast(`Data Master diperbarui & disinkronkan (${masterRoster.length} siswa).`, "success");
         }
 
         function refreshMasterRosterUI() {
@@ -1165,6 +1450,10 @@ function handleRequest(e) {
             });
 
             let allStudents = Array.from(combinedStudentsMap.values());
+            if (classFilter !== 'ALL') {
+                allStudents = allStudents.filter(s => s.class === classFilter);
+            }
+
             // Compute attendance count per student in range (separate Check-Out from Check-In/Present)
             const reportRows = allStudents.map(stu => {
                 const stuLogs = filteredLogs.filter(l => l.studentId === stu.id);
@@ -1599,7 +1888,7 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
         }
 
         // Tab Navigation (Protected for Admin Tabs)
-        function switchTab(tabName) {
+        async function switchTab(tabName) {
             if (!currentSession) return;
             const adminOnlyTabs = ['generator', 'logs', 'reports'];
             if (adminOnlyTabs.includes(tabName) && currentSession.role !== 'admin') {
@@ -1621,6 +1910,10 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
                     btn.classList.add('text-slate-400', 'hover:text-white');
                 }
             });
+
+            if (googleSheetUrl && (tabName === 'logs' || tabName === 'reports')) {
+                await syncAllFromCloud(false);
+            }
 
             if (tabName === 'reports') {
                 generateAttendanceReport();
@@ -1875,6 +2168,9 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
             if (googleSheetUrl) {
                 try {
                     await sendPayloadToGoogleSheet({
+                        action: 'logAttendance',
+                        id: record.id,
+                        isoDate: record.isoDate,
                         timestamp: record.timestamp,
                         studentId: record.studentId,
                         studentName: record.studentName,
@@ -2028,12 +2324,15 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
             document.body.removeChild(link);
         }
 
-        function clearLogs() {
+        async function clearLogs() {
             if (attendanceLogs.length === 0) return;
             attendanceLogs = [];
             localStorage.removeItem('eduscan_logs');
             renderLogsTable();
-            showToast("Local attendance logs cleared.", "info");
+            if (googleSheetUrl) {
+                await sendPayloadToGoogleSheet({ action: 'clearLogs' });
+            }
+            showToast("Attendance logs cleared.", "info");
         }
 
         // Google Sheet Setup Modal Functions
@@ -2051,16 +2350,23 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
             document.getElementById('googlesheet-modal').classList.add('hidden');
         }
 
-        function saveGoogleSheetUrl() {
+        async function saveGoogleSheetUrl() {
             const url = document.getElementById('gas-url-input').value.trim();
             googleSheetUrl = url;
             localStorage.setItem('eduscan_gas_url', url);
             updateConnectionBadge();
+            updateAuthUI();
             closeGoogleSheetModal();
-            showToast(url ? "Google Sheet URL berhasil disimpan!" : "Mode Lokal diaktifkan (URL kosong).", "success");
+            if (url) {
+                await pushUsersToCloud();
+                await pushRosterToCloud();
+                await syncAllFromCloud(true);
+            } else {
+                showToast("Mode Lokal diaktifkan (URL kosong).", "info");
+            }
         }
 
-        // Admin Settings Control Panel Modal Functions
+        // Admin Settings Control Center Modal Functions
         function openAdminSettingsModal() {
             if (!currentSession || currentSession.role !== 'admin') {
                 showToast("Hanya Administrator yang dapat membuka Admin Settings.", "error");
@@ -2086,7 +2392,7 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
             }
         }
 
-        function saveAdminAccountSettings() {
+        async function saveAdminAccountSettings() {
             const newAdminUser = document.getElementById('setting-admin-user').value.trim();
             const newAdminPass = document.getElementById('setting-admin-pass').value;
             if (newAdminUser) {
@@ -2101,21 +2407,33 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
                 sessionStorage.setItem('eduscan_session', JSON.stringify(currentSession));
                 updateAuthUI();
             }
+            await pushUsersToCloud();
             closeAdminSettingsModal();
-            showToast("Pengaturan akun Admin berhasil disimpan!", "success");
+            showToast("Pengaturan akun Admin berhasil disimpan & disinkronkan!", "success");
         }
 
         function updateConnectionBadge() {
             const badge = document.getElementById('sheet-status-badge');
             const text = document.getElementById('sheet-status-text');
+            const loginDot = document.getElementById('login-cloud-dot');
+            const loginText = document.getElementById('login-cloud-text');
+
             if (googleSheetUrl) {
                 badge.className = "hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
                 badge.querySelector('span').className = "w-2 h-2 rounded-full bg-emerald-400";
                 text.textContent = "Google Sheet Connected";
+                if (loginDot && loginText) {
+                    loginDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
+                    loginText.textContent = "Terhubung ke Cloud Google Sheet";
+                }
             } else {
                 badge.className = "hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20";
                 badge.querySelector('span').className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
                 text.textContent = "Demo Mode (Local)";
+                if (loginDot && loginText) {
+                    loginDot.className = "w-1.5 h-1.5 rounded-full bg-amber-400";
+                    loginText.textContent = "Mode Lokal (Perangkat Ini)";
+                }
             }
         }
 
