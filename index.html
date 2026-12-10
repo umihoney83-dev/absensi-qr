@@ -689,7 +689,7 @@ STU-2026-004, Dimas Pratama, Information Systems - B</textarea>
                 <div class="flex gap-2">
                     <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500">
                     <button type="button" onclick="testGoogleSheetConnection()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 text-xs font-semibold whitespace-nowrap transition-all">
-                        Test Sync
+                        Test &amp; Buat Tab
                     </button>
                 </div>
             </div>
@@ -739,6 +739,16 @@ function handleRequest(e) {
   }
 
   var action = data.action || "logAttendance";
+
+  // 0. INIT ALL TABS (Memastikan 3 tab otomatis terbuat)
+  if (action === "initTabs") {
+    getOrCreateSheet(ss, "Absensi", ["ID", "ISO Date", "Timestamp", "Student ID", "Student Name", "Class", "Course", "Status"]);
+    getOrCreateSheet(ss, "MasterSiswa", ["Student ID", "Name", "Class"]);
+    getOrCreateSheet(ss, "Users", ["Role", "Name", "Username", "Password"]);
+    SpreadsheetApp.flush();
+    return ContentService.createTextOutput(JSON.stringify({ result: "success", message: "Tabs created" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
 
   // 1. PULL ALL DATA (Sync HP & Laptop)
   if (action === "pullAll") {
@@ -805,7 +815,7 @@ function handleRequest(e) {
   // 2. SAVE MASTER ROSTER (Siswa)
   if (action === "saveRoster") {
     var stuSheet = getOrCreateSheet(ss, "MasterSiswa", ["Student ID", "Name", "Class"]);
-    var list = JSON.parse(data.payload || "[]");
+    var list = typeof data.payload === "string" ? JSON.parse(data.payload || "[]") : (data.payload || []);
     stuSheet.clearContents();
     stuSheet.appendRow(["Student ID", "Name", "Class"]);
     for (var s = 0; s < list.length; s++) {
@@ -818,7 +828,7 @@ function handleRequest(e) {
   // 3. SAVE USERS & ADMIN CREDENTIALS
   if (action === "saveUsers") {
     var usrSheet = getOrCreateSheet(ss, "Users", ["Role", "Name", "Username", "Password"]);
-    var payload = JSON.parse(data.payload || "{}");
+    var payload = typeof data.payload === "string" ? JSON.parse(data.payload || "{}") : (data.payload || {});
     usrSheet.clearContents();
     usrSheet.appendRow(["Role", "Name", "Username", "Password"]);
     if (payload.admin) {
@@ -1127,7 +1137,7 @@ function handleRequest(e) {
                 await sendPayloadToGoogleSheet({
                     action: 'saveUsers',
                     payload: JSON.stringify({ admin: adminCreds, users: authorizedUsers })
-                });
+                }, true);
             } catch (e) {
                 console.warn("Failed pushing users to cloud:", e);
             }
@@ -1139,7 +1149,7 @@ function handleRequest(e) {
                 await sendPayloadToGoogleSheet({
                     action: 'saveRoster',
                     payload: JSON.stringify(masterRoster)
-                });
+                }, true);
             } catch (e) {
                 console.warn("Failed pushing roster to cloud:", e);
             }
@@ -2071,12 +2081,24 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
         }
 
         // Helper to reliably send data to Google Apps Script Web App
-        async function sendPayloadToGoogleSheet(payloadObj) {
+        async function sendPayloadToGoogleSheet(payloadObj, usePost = false) {
+            if (usePost) {
+                // Use POST with text/plain (avoids CORS preflight while supporting large payloads for MasterSiswa & Users)
+                await fetch(googleSheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    cache: 'no-cache',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payloadObj)
+                });
+                return;
+            }
+
             const queryParams = new URLSearchParams(payloadObj).toString();
             const separator = googleSheetUrl.includes('?') ? '&' : '?';
             const getUrl = `${googleSheetUrl}${separator}${queryParams}`;
 
-            // Use GET with URL query params (bypasses Google Apps Script POST redirect body-stripping issues)
+            // Use GET with URL query params for single attendance row
             await fetch(getUrl, {
                 method: 'GET',
                 mode: 'no-cors',
@@ -2101,18 +2123,13 @@ STU-2026-006, Fajar Nugroho, Data Science - Class A`;
             updateConnectionBadge();
 
             try {
-                await sendPayloadToGoogleSheet({
-                    timestamp: new Date().toLocaleString('en-US'),
-                    studentId: "TEST-001",
-                    studentName: "Test Connection Student",
-                    studentClass: "System Check",
-                    course: "Google Sheet Sync Test",
-                    status: "Present"
-                });
-                showToast("Test row sent! Check your Google Sheet now.", "success");
+                await sendPayloadToGoogleSheet({ action: 'initTabs' });
+                await pushUsersToCloud();
+                await pushRosterToCloud();
+                showToast("Berhasil! Cek Google Sheet Anda—tab Absensi, MasterSiswa, dan Users telah dibuat.", "success");
             } catch (err) {
                 console.error("Test sync error:", err);
-                showToast("Failed to reach Google Apps Script URL.", "error");
+                showToast("Gagal menghubungi URL Google Apps Script.", "error");
             }
         }
 
